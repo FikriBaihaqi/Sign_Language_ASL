@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Hasil Deteksi</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6a5acd, #836fff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card {
+            background: white;
+            width: 500px;
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        img {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .result {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .confidence {
+            color: #555;
+        }
+
+        a {
+            display: inline-block;
+            margin-top: 20px;
+            text-decoration: none;
+            color: white;
+            background: #6a5acd;
+            padding: 10px 20px;
+            border-radius: 20px;
+        }
+
+        a:hover {
+            background: #5941c4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📸 Hasil Deteksi</h2>
+
+    <img src="{{ image_path }}">
+
+    <div class="result">
+        Gesture terdeteksi: <strong>{{ label }}</strong>
+    </div>
+
+    <div class="confidence">
+        Confidence: {{ confidence }}%
+    </div>
+
+    <a href="/">⬅ Deteksi Ulang</a>
+</div>
+
+</body>
+</html>

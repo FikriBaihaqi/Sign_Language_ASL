@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Sign Language Detection</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6a5acd, #836fff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 420px 300px;
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 18px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 26px;
+        }
+
+        p {
+            color: #555;
+            font-size: 14px;
+        }
+
+        .preview {
+            margin: 20px 0;
+        }
+
+        .preview img {
+            max-width: 100%;
+            border-radius: 12px;
+            display: none;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        input[type="file"] {
+            margin-top: 15px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 28px;
+            border: none;
+            background: #6a5acd;
+            color: white;
+            font-size: 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #5941c4;
+        }
+
+        /* HISTORY */
+        .history {
+            background: rgba(255,255,255,0.95);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            overflow-y: auto;
+            max-height: 520px;
+        }
+
+        .history h2 {
+            margin-top: 0;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            background: #f4f4ff;
+            padding: 8px;
+            border-radius: 10px;
+        }
+
+        .history-item img {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            object-fit: cover;
+            margin-right: 10px;
+        }
+
+        .history-text {
+            font-size: 12px;
+            color: #333;
+        }
+
+        .clear-btn {
+            background: #e74c3c;
+            margin-top: 10px;
+        }
+
+        .clear-btn:hover {
+            background: #c0392b;
+        }
+
+        @media (max-width: 800px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- UPLOAD CARD -->
+    <div class="card">
+        <h1>🤟 Sign Language Detection</h1>
+        <p>Upload gambar bahasa isyarat untuk dideteksi</p>
+
+        <form action="/detect" method="POST" enctype="multipart/form-data" onsubmit="saveHistory()">
+            <div class="preview">
+                <img id="imgPreview">
+            </div>
+
+            <input type="file" name="image" accept="image/*" required onchange="previewImage(event)">
+            <br>
+
+            <button type="submit">🔍 Deteksi Sekarang</button>
+        </form>
+
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+        
+        <p style="margin-top: 0; color: #666; font-size: 12px;">📹 Mode Real-time Terbaru:</p>
+        <a href="/realtime" style="display: block; text-decoration: none;">
+            <button type="button" style="width: 100%; background: linear-gradient(135deg, #4caf50, #45a049); margin-top: 0;">
+                🎥 Real-time Detection
+            </button>
+        </a>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="history">
+        <h2>🕒 Riwayat Upload</h2>
+        <div id="historyList"></div>
+        <button class="clear-btn" onclick="clearHistory()">🧹 Hapus History</button>
+    </div>
+
+</div>
+
+<script>
+function previewImage(event) {
+    const img = document.getElementById("imgPreview");
+    img.src = URL.createObjectURL(event.target.files[0]);
+    img.style.display = "block";
+}
+
+function saveHistory() {
+    const fileInput = document.querySelector('input[type="file"]');
+    if (!fileInput.files.length) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        let history = JSON.parse(localStorage.getItem("history")) || [];
+        history.unshift({
+            img: e.target.result,
+            time: new Date().toLocaleString()
+        });
+
+        history = history.slice(0, 10); // max 10 history
+        localStorage.setItem("history", JSON.stringify(history));
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+}
+
+function loadHistory() {
+    const history = JSON.parse(localStorage.getItem("history")) || [];
+    const container = document.getElementById("historyList");
+    container.innerHTML = "";
+
+    history.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+        div.innerHTML = `
+            <img src="${item.img}">
+            <div class="history-text">
+                Upload<br>
+                <small>${item.time}</small>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function clearHistory() {
+    localStorage.removeItem("history");
+    loadHistory();
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>

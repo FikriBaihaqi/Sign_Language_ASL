@@ -1,0 +1,7 @@
+flask
+flask-sqlalchemy
+ultralytics
+opencv-python
+numpy
+pillow
+python-dotenv

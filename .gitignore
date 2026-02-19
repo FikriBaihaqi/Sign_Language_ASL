@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment and local settings
+.env
+.env.*
+.vscode/
+
+# Local database
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime artifacts
+static/uploads/
+static/results/
+static/crop/
+static/logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Model checkpoints (optional)
+# Uncomment if you don't want to push model weights
+# model/*.pth
+# model/*.pt
