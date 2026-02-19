@@ -1,0 +1,10 @@
+flask
+flask-cors
+flask-sqlalchemy
+opencv-python
+ultralytics
+numpy
+pillow
+python-dotenv
+torch
+torchvision
