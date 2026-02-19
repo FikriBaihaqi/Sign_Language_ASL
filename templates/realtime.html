@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Language - Real-time Detection</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6a5acd, #836fff);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Video Container */
+        #videoContainer {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        #videoFeed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-status {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4caf50;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #6a5acd;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #5941c4;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(106, 90, 205, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            background: #c0392b;
+        }
+
+        .btn-danger:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* Detection Stats */
+        .detection-stats {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #333;
+            font-weight: 700;
+        }
+
+        /* Current Detection */
+        .current-detection {
+            background: linear-gradient(135deg, #6a5acd, #836fff);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .detection-label {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .detection-confidence {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* Session Info */
+        .session-info {
+            background: #f0f7ff;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #2196f3;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .session-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        /* History Panel */
+        .history-panel h3 {
+            margin-top: 0;
+            font-size: 16px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #6a5acd;
+            padding-bottom: 10px;
+        }
+
+        .detection-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            border-left: 3px solid #6a5acd;
+        }
+
+        .detection-item-label {
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .detection-item-info {
+            color: #666;
+            font-size: 11px;
+        }
+
+        .detection-item-time {
+            color: #999;
+            margin-top: 5px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab-btn {
+            padding: 10px 15px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: #6a5acd;
+            border-bottom-color: #6a5acd;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .session-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .session-item:hover {
+            background: #e8e9ff;
+            transform: translateX(5px);
+        }
+
+        .session-name {
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .session-time {
+            color: #666;
+            font-size: 11px;
+        }
+
+        .session-stats {
+            color: #999;
+            font-size: 10px;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .history-panel {
+                max-height: 300px;
+            }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #6a5acd;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-alert {
+            background: #fee;
+            border: 1px solid #fcc;
+            border-radius: 8px;
+            padding: 12px;
+            color: #c33;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .success-alert {
+            background: #efe;
+            border: 1px solid #cfc;
+            border-radius: 8px;
+            padding: 12px;
+            color: #3c3;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        /* Cooldown Timer Indicator */
+        .cooldown-indicator {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cooldown-indicator.active {
+            display: flex;
+        }
+
+        .cooldown-progress {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #ff6b6b;
+            animation: spin 1s linear infinite;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .gesture-cooldown-notice {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #ff6b6b;
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            display: none;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .gesture-cooldown-notice.show {
+            display: block;
+            animation: fadeInOut 1.5s ease-in-out;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🤟 Real-time Sign Language Detection</h1>
+        <p class="subtitle">Live streaming dari webcam Anda dengan database otomatis</p>
+    </header>
+
+    <div class="content">
+        <!-- Video Section -->
+        <div>
+            <div class="card">
+                <!-- Status Alert -->
+                <div id="alertBox"></div>
+
+                <!-- Video Container -->
+                <div id="videoContainer">
+                    <img id="videoFeed" src="" alt="Video Feed">
+                    <div class="video-status">
+                        <div class="status-indicator"></div>
+                        <span id="statusText">Memulai...</span>
+                    </div>
+                    <div class="cooldown-indicator" id="cooldownIndicator">
+                        <div class="cooldown-progress" id="cooldownProgress">0</div>
+                        <span id="cooldownText">Jeda...</span>
+                    </div>
+                    <div class="gesture-cooldown-notice" id="cooldownNotice"></div>
+                </div>
+
+                <!-- Controls -->
+                <div class="controls">
+                    <button class="btn-primary" id="startBtn" onclick="startSession()">
+                        ⏹️ Mulai Recording
+                    </button>
+                    <button class="btn-danger" id="stopBtn" onclick="stopSession()" disabled>
+                        ⏹️ Hentikan
+                    </button>
+                </div>
+
+                <!-- Stats -->
+                <div class="detection-stats">
+                    <div class="stat-row">
+                        <span class="stat-label">📊 Total Frame:</span>
+                        <span class="stat-value" id="frameCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">✋ Gerakan Terdeteksi:</span>
+                        <span class="stat-value" id="detectionCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">⏱️ Duration:</span>
+                        <span class="stat-value" id="duration">00:00</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">📈 Detection Rate:</span>
+                        <span class="stat-value" id="detectionRate">0%</span>
+                    </div>
+                </div>
+
+                <!-- Current Detection -->
+                <div class="current-detection" id="detectionDisplay" style="display: none;">
+                    <div class="detection-label" id="currentLabel">-</div>
+                    <div class="detection-confidence" id="currentConfidence">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div>
+            <!-- Session Input -->
+            <div class="card" id="sessionCard">
+                <div class="session-info">
+                    <div style="margin-bottom: 10px;">💾 Nama Session:</div>
+                    <input type="text" id="sessionNameInput" class="session-input" 
+                           placeholder="Misal: Gerakan_Tangan_1" 
+                           value="Session_Realtime">
+                    <button class="btn-primary" style="width: 100%;" onclick="updateSessionName()">
+                        ✏️ Update Nama
+                    </button>
+                </div>
+                
+                <!-- 🆕 Cooldown Duration Setting -->
+                <div class="session-info" style="margin-top: 15px;">
+                    <div style="margin-bottom: 10px;">⏱️ Jeda Antar Gerakan (ms):</div>
+                    <input type="number" id="cooldownInput" class="session-input" 
+                           min="500" max="5000" step="100"
+                           value="1500" 
+                           placeholder="Jeda dalam millisecond">
+                    <div style="font-size: 11px; color: #666; margin-top: 5px;">
+                        📌 Nilai lebih besar = jeda lebih lama antar gesture
+                    </div>
+                    <button class="btn-primary" style="width: 100%; margin-top: 8px;" onclick="updateCooldownDuration()">
+                        ⚙️ Update Jeda
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="card">
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('detections')">Deteksi</button>
+                    <button class="tab-btn" onclick="switchTab('sessions')">Riwayat</button>
+                </div>
+
+                <!-- Detections Tab -->
+                <div id="detections" class="tab-content active">
+                    <h3 style="margin-top: 0;">🔍 Deteksi Terbaru</h3>
+                    <div class="history-list" id="detectionsList">
+                        <div style="color: #999; text-align: center; padding: 20px;">
+                            Belum ada deteksi
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sessions Tab -->
+                <div id="sessions" class="tab-content">
+                    <h3 style="margin-top: 0;">📚 Riwayat Session</h3>
+                    <div class="history-list" id="sessionsList">
+                        <div style="color: #999; text-align: center; padding: 20px;">
+                            Memuat...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let sessionId = null;
+    let isRecording = false;
+    let frameInterval = null;
+    let sessionStartTime = null;
+    let detections = [];
+    let sessionName = 'Session_Realtime';
+    
+    // 🆕 Cooldown variables
+    let lastDetectionTime = 0;
+    let cooldownDuration = 1500; // 1.5 seconds jeda antar gesture
+    let isInCooldown = false;
+    let lastDetectedLabel = null;
+
+    // Initialize
+    window.addEventListener('load', () => {
+        startVideoFeed();
+        loadSessionHistory();
+        setInterval(updateTimer, 1000);
+    });
+
+    function startVideoFeed() {
+        const videoFeed = document.getElementById('videoFeed');
+        videoFeed.src = '/video_feed';
+        document.getElementById('statusText').textContent = 'Live';
+    }
+
+    // 🆕 Fungsi untuk check dan handle cooldown
+    function checkCooldown() {
+        const now = Date.now();
+        const timeSinceLastDetection = now - lastDetectionTime;
+        
+        if (timeSinceLastDetection < cooldownDuration) {
+            // Masih dalam cooldown
+            const remainingTime = cooldownDuration - timeSinceLastDetection;
+            const remainingSeconds = (remainingTime / 1000).toFixed(1);
+            
+            document.getElementById('cooldownProgress').textContent = remainingSeconds;
+            document.getElementById('cooldownIndicator').classList.add('active');
+            
+            return false; // Reject detection
+        } else {
+            // Cooldown selesai
+            document.getElementById('cooldownIndicator').classList.remove('active');
+            return true; // Allow detection
+        }
+    }
+
+    // 🆕 Fungsi untuk set cooldown setelah deteksi
+    function setCooldown(label) {
+        lastDetectionTime = Date.now();
+        lastDetectedLabel = label;
+        isInCooldown = true;
+        
+        // Tampilkan notice
+        const notice = document.getElementById('cooldownNotice');
+        notice.textContent = `⏸️ Jeda: ${(cooldownDuration/1000).toFixed(1)}s`;
+        notice.classList.add('show');
+        
+        setTimeout(() => {
+            notice.classList.remove('show');
+            isInCooldown = false;
+        }, 1500);
+    }
+
+    // 🆕 Update cooldown display
+    function updateCooldownDisplay() {
+        if (!isInCooldown && isRecording) {
+            const now = Date.now();
+            const timeSinceLastDetection = now - lastDetectionTime;
+            
+            if (timeSinceLastDetection < cooldownDuration) {
+                const remainingTime = cooldownDuration - timeSinceLastDetection;
+                const remainingSeconds = (remainingTime / 1000).toFixed(1);
+                
+                document.getElementById('cooldownProgress').textContent = remainingSeconds;
+                document.getElementById('cooldownIndicator').classList.add('active');
+            } else {
+                document.getElementById('cooldownIndicator').classList.remove('active');
+            }
+        }
+    }
+
+    // Update cooldown display setiap 100ms
+    setInterval(updateCooldownDisplay, 100);
+
+    function updateSessionName() {
+        const input = document.getElementById('sessionNameInput');
+        sessionName = input.value.trim() || 'Session_Realtime';
+        showAlert('Nama session diperbarui', 'success');
+    }
+
+    // 🆕 Update cooldown duration
+    function updateCooldownDuration() {
+        const input = document.getElementById('cooldownInput');
+        const newDuration = parseInt(input.value);
+        
+        if (isNaN(newDuration) || newDuration < 500 || newDuration > 5000) {
+            showAlert('Jeda harus antara 500-5000 ms', 'error');
+            return;
+        }
+        
+        cooldownDuration = newDuration;
+        showAlert(`Jeda diperbarui menjadi ${newDuration}ms (${(newDuration/1000).toFixed(1)}s)`, 'success');
+    }
+
+    async function startSession() {
+        try {
+            const response = await fetch('/start_session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_name: sessionName })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error);
+
+            sessionId = data.session_id;
+            isRecording = true;
+            sessionStartTime = new Date();
+            detections = [];
+
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('sessionCard').style.display = 'none';
+            
+            showAlert(`Session dimulai: ${sessionName}`, 'success');
+
+            // Start frame processing
+            startFrameCapture();
+        } catch (error) {
+            showAlert('Error: ' + error.message);
+        }
+    }
+
+    async function stopSession() {
+        try {
+            if (!sessionId) return;
+
+            isRecording = false;
+            if (frameInterval) clearInterval(frameInterval);
+
+            const response = await fetch('/stop_session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Stop session failed');
+
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('sessionCard').style.display = 'block';
+            
+            showAlert(`Session selesai: Total deteksi = ${detections.length}`, 'success');
+            
+            // Reload history
+            loadSessionHistory();
+            sessionId = null;
+
+        } catch (error) {
+            showAlert('Error: ' + error.message);
+        }
+    }
+
+    function startFrameCapture() {
+        // Capture frame setiap 100ms
+        frameInterval = setInterval(() => {
+            if (!isRecording) return;
+
+            const video = document.getElementById('videoFeed');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.naturalWidth || 640;
+            canvas.height = video.naturalHeight || 480;
+
+            // Buat frame dari stream melalui API
+            captureAndProcessFrame();
+        }, 100);
+    }
+
+    async function captureAndProcessFrame() {
+        try {
+            if (!sessionId) return;
+            
+            // Get current frame dari video image element
+            const videoFeed = document.getElementById('videoFeed');
+            if (!videoFeed.complete || !videoFeed.naturalWidth) return;
+
+            // Buat canvas untuk capture
+            const canvas = document.createElement('canvas');
+            canvas.width = videoFeed.naturalWidth;
+            canvas.height = videoFeed.naturalHeight;
+            const ctx = canvas.getContext('2d');
+
+            // Draw image ke canvas
+            ctx.drawImage(videoFeed, 0, 0);
+
+            // Convert canvas to blob
+            canvas.toBlob(async (blob) => {
+                if (!blob) return;
+
+                const formData = new FormData();
+                formData.append('frame', blob, 'frame.jpg');
+                formData.append('session_id', sessionId);
+
+                const response = await fetch('/process_frame', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                // Update stats
+                updateStats(result);
+
+                // 🆕 Check cooldown sebelum add detection
+                if (result.detected) {
+                    if (checkCooldown()) {
+                        // Cooldown done, can record this detection
+                        addDetectionToList(result);
+                        updateDetectionDisplay(result);
+                        setCooldown(result.label);
+                    } else {
+                        // Still in cooldown, skip this detection
+                        console.log('⏸️ Cooldown active, skipping:', result.label);
+                    }
+                }
+
+            }, 'image/jpeg', 0.8);
+
+        } catch (error) {
+            console.error('Frame capture error:', error);
+        }
+    }
+
+    function updateStats(result) {
+        if (result.frame_number) {
+            document.getElementById('frameCount').textContent = result.frame_number;
+        }
+        
+        if (result.detected) {
+            const count = parseInt(document.getElementById('detectionCount').textContent) + 1;
+            document.getElementById('detectionCount').textContent = count;
+            
+            const frameNum = parseInt(document.getElementById('frameCount').textContent) || 1;
+            const rate = ((count / frameNum) * 100).toFixed(1);
+            document.getElementById('detectionRate').textContent = rate + '%';
+        }
+    }
+
+    function updateDetectionDisplay(result) {
+        const display = document.getElementById('detectionDisplay');
+        if (result.detected) {
+            document.getElementById('currentLabel').textContent = result.label;
+            document.getElementById('currentConfidence').textContent = `${result.confidence}% confidence`;
+            display.style.display = 'block';
+        }
+    }
+
+    function addDetectionToList(result) {
+        if (!result.detected) return;
+
+        detections.unshift({
+            label: result.label,
+            confidence: result.confidence,
+            frame: result.frame_number,
+            time: new Date().toLocaleTimeString()
+        });
+
+        // Keep only last 50
+        detections = detections.slice(0, 50);
+
+        // Update UI
+        const list = document.getElementById('detectionsList');
+        list.innerHTML = detections.map((det, idx) => `
+            <div class="detection-item">
+                <div class="detection-item-label">${idx + 1}. ${det.label}</div>
+                <div class="detection-item-info">
+                    Frame #${det.frame} • ${det.confidence}% confidence
+                </div>
+                <div class="detection-item-time">${det.time}</div>
+            </div>
+        `).join('');
+    }
+
+    function updateTimer() {
+        if (isRecording && sessionStartTime) {
+            const elapsed = Math.floor((new Date() - sessionStartTime) / 1000);
+            const min = Math.floor(elapsed / 60);
+            const sec = elapsed % 60;
+            document.getElementById('duration').textContent =
+                `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+    }
+
+    async function loadSessionHistory() {
+        try {
+            const response = await fetch('/session_history');
+            const data = await response.json();
+
+            const list = document.getElementById('sessionsList');
+            if (!data.sessions || data.sessions.length === 0) {
+                list.innerHTML = '<div style="color: #999; text-align: center; padding: 20px;">Belum ada session</div>';
+                return;
+            }
+
+            list.innerHTML = data.sessions.map(session => `
+                <div class="session-item" onclick="loadSessionDetails(${session.id})">
+                    <div class="session-name">${session.session_name}</div>
+                    <div class="session-time">${new Date(session.start_time).toLocaleString()}</div>
+                    <div class="session-stats">
+                        ${session.total_gestures} gerakan • ${session.total_frames} frame
+                    </div>
+                </div>
+            `).join('');
+        } catch (error) {
+            console.error('Load session history error:', error);
+        }
+    }
+
+    async function loadSessionDetails(sessionId) {
+        try {
+            const response = await fetch(`/session_details/${sessionId}`);
+            const session = await response.json();
+
+            alert(`Session Details:\n\nNama: ${session.session_name}\nTotal Gerakan: ${session.gestures.length}\n\nGerakan:\n${
+                session.gestures.map((g, i) => `${i+1}. ${g.gesture_label} (${g.confidence}%)`).join('\n')
+            }`);
+        } catch (error) {
+            alert('Error loading session details: ' + error.message);
+        }
+    }
+
+    function switchTab(tabName) {
+        // Hide all tabs
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        // Show selected tab
+        document.getElementById(tabName).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    function showAlert(message, type = 'error') {
+        const alertBox = document.getElementById('alertBox');
+        const className = type === 'success' ? 'success-alert' : 'error-alert';
+        alertBox.innerHTML = `<div class="${className}">${message}</div>`;
+        
+        setTimeout(() => {
+            alertBox.innerHTML = '';
+        }, 5000);
+    }
+
+    // Handle page unload
+    window.addEventListener('beforeunload', () => {
+        if (isRecording) {
+            stopSession();
+        }
+    });
+</script>
+
+</body>
+</html>
